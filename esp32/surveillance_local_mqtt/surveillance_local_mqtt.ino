@@ -79,12 +79,12 @@ const unsigned long MOTIF_LEGER[4] = {250, 150, 250, 900};   // bruit, obscurite
 
 // -------------------- WIFI --------------------
 
-const char* ssid = "MAHDI8220";
+const char* ssid = "VOTRE_WIFI";
 const char* password = "VOTRE_MOT_DE_PASSE_WIFI";
 
 // -------------------- MQTT --------------------
 
-const char* mqtt_server = "192.168.137.135";
+const char* mqtt_server = "192.168.x.x";
 const int mqtt_port = 1883;
 
 const char* mqtt_user = "esp32client";
