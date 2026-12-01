@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local technique – Historique</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --fond: #f4f5f7;
+    --carte: #ffffff;
+    --texte: #1d2330;
+    --doux: #6b7280;
+    --bord: #e3e6eb;
+    --ok: #1f9d55;
+    --ok-fond: #e5f6ec;
+    --attention: #c27c0e;
+    --attention-fond: #fdf3e1;
+    --grave: #d0342c;
+    --grave-fond: #fdeaea;
+    --bleu: #2f6fd6;
+    --bleu-fond: #e8f0fc;
+    --violet: #7b5cd6;
+    --violet-fond: #efeafb;
+    --teal: #0f8f86;
+    --teal-fond: #e1f5f2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fond: #12151b;
+      --carte: #1b1f27;
+      --texte: #e8eaee;
+      --doux: #9aa1ad;
+      --bord: #2b313c;
+      --ok-fond: #15301f;
+      --attention-fond: #33270f;
+      --grave-fond: #3a1716;
+      --bleu-fond: #16243a;
+      --violet-fond: #241d38;
+      --teal: #3cc4b8;
+      --teal-fond: #12302d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--fond);
+    color: var(--texte);
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    align-items: center; justify-content: space-between;
+    padding: 16px 24px;
+    background: var(--carte);
+    border-bottom: 1px solid var(--bord);
+  }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 12px; color: var(--doux); font-weight: 600; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 40px; }
+  .entete-gauche { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .lien-page {
+    font-size: 14px; font-weight: 600; text-decoration: none;
+    padding: 6px 12px; border-radius: 8px;
+    color: var(--texte); border: 1px solid var(--bord); background: var(--fond);
+  }
+  .lien-page:hover { filter: brightness(0.96); }
+
+  .barre {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .periodes { display: inline-flex; border: 1px solid var(--bord); border-radius: 10px; overflow: hidden; background: var(--carte); }
+  .periodes button {
+    font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; cursor: pointer;
+    border: none; border-right: 1px solid var(--bord); background: transparent; color: var(--texte);
+  }
+  .periodes button:last-child { border-right: none; }
+  .periodes button.actif { background: var(--bleu); color: #fff; }
+  .bouton {
+    font: inherit; font-size: 14px; font-weight: 600; text-decoration: none;
+    padding: 9px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--bord); background: var(--carte); color: var(--texte);
+  }
+  .bouton:hover { filter: brightness(0.96); }
+  .info-maj { font-size: 13px; color: var(--doux); }
+
+  .carte {
+    background: var(--carte); border: 1px solid var(--bord);
+    border-radius: 12px; padding: 16px;
+  }
+  .stats {
+    display: grid; gap: 14px; margin-bottom: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  }
+  .stat .nom { font-size: 13px; color: var(--doux); }
+  .stat .valeur { font-size: 26px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .stat .detail { font-size: 12px; color: var(--doux); }
+  .stat.alarmes .valeur { color: var(--grave); }
+
+  .graphes {
+    display: grid; gap: 14px; margin-bottom: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  }
+  canvas { width: 100%; height: 200px; display: block; }
+  .legende { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--doux); margin-top: 8px; }
+  .legende span::before {
+    content: ""; display: inline-block; width: 10px; height: 3px;
+    margin-right: 5px; vertical-align: middle; background: var(--c);
+  }
+  .legende span.zone::before { height: 10px; opacity: 0.35; }
+
+  .entete-tableau { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .entete-tableau h2 { margin: 0; }
+  select {
+    font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 8px;
+    border: 1px solid var(--bord); background: var(--carte); color: var(--texte);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; color: var(--doux); font-weight: 600; padding: 8px; border-bottom: 1px solid var(--bord); }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--bord); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.date { white-space: nowrap; color: var(--doux); font-variant-numeric: tabular-nums; width: 150px; }
+  .type {
+    display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+    background: var(--bord); color: var(--doux); white-space: nowrap;
+  }
+  .type.alarme { background: var(--grave-fond); color: var(--grave); }
+  .type.arret { background: var(--ok-fond); color: var(--ok); }
+  .type.commande { background: var(--bleu-fond); color: var(--bleu); }
+  .type.ia { background: var(--violet-fond); color: var(--violet); }
+  .type.ventilateur { background: var(--teal-fond); color: var(--teal); }
+  .stat.ventil .valeur { color: var(--teal); }
+  .legende span.bande::before { height: 6px; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: var(--doux); font-size: 13px; }
+  .details-texte { white-space: pre-wrap; line-height: 1.5; margin-top: 6px; font-size: 14px; }
+  .vide { color: var(--doux); font-size: 14px; padding: 12px 0; }
+  .defile { max-height: 520px; overflow-y: auto; }
+  @media (max-width: 600px) {
+    main { padding: 16px 12px 32px; }
+    td.date { width: auto; white-space: normal; font-size: 12px; }
+    td, th { padding: 8px 4px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="entete-gauche">
+    <h1>Historique du local technique</h1>
+    <a class="lien-page" href="/">← Tableau de bord</a>
+  </div>
+  <span id="info-maj" class="info-maj"></span>
+</header>
+
+<main>
+
+  <section class="barre">
+    <div class="periodes" id="periodes">
+      <button data-p="10s">10 secondes</button>
+      <button data-p="1h">1 heure</button>
+      <button data-p="24h" class="actif">24 heures</button>
+      <button data-p="7j">7 jours</button>
+      <button data-p="30j">30 jours</button>
+    </div>
+    <a id="export" class="bouton" href="/api/historique/export.csv?periode=24h">Exporter en CSV</a>
+  </section>
+
+  <section class="stats">
+    <div class="carte stat alarmes">
+      <div class="nom">Alarmes déclenchées</div>
+      <div class="valeur" id="s-alarmes">—</div>
+      <div class="detail">sur la période</div>
+    </div>
+    <div class="carte stat ventil">
+      <div class="nom">Démarrages du ventilateur</div>
+      <div class="valeur" id="s-ventil">—</div>
+      <div class="detail">sur la période</div>
+    </div>
+    <div class="carte stat">
+      <div class="nom">Température</div>
+      <div class="valeur" id="s-temp">—</div>
+      <div class="detail" id="s-temp-d"></div>
+    </div>
+    <div class="carte stat">
+      <div class="nom">Humidité</div>
+      <div class="valeur" id="s-hum">—</div>
+      <div class="detail" id="s-hum-d"></div>
+    </div>
+    <div class="carte stat">
+      <div class="nom">Son maximal</div>
+      <div class="valeur" id="s-son">—</div>
+      <div class="detail" id="s-son-d"></div>
+    </div>
+    <div class="carte stat">
+      <div class="nom">Mesures enregistrées</div>
+      <div class="valeur" id="s-nb">—</div>
+      <div class="detail" id="s-nb-d"></div>
+    </div>
+  </section>
+
+  <section class="graphes">
+    <div class="carte">
+      <h2>Température et humidité</h2>
+      <canvas id="g-climat"></canvas>
+      <div class="legende">
+        <span style="--c: var(--grave)">Température (°C)</span>
+        <span style="--c: var(--bleu)">Humidité (%)</span>
+        <span class="zone" style="--c: var(--grave)">Alarme active</span>
+        <span class="bande" style="--c: var(--teal)">Ventilateur en marche</span>
+      </div>
+    </div>
+    <div class="carte">
+      <h2>Niveau sonore (maximum)</h2>
+      <canvas id="g-son"></canvas>
+      <div class="legende">
+        <span style="--c: var(--violet)">Son</span>
+        <span style="--c: var(--doux)">Seuil</span>
+        <span class="zone" style="--c: var(--grave)">Alarme active</span>
+        <span class="bande" style="--c: var(--teal)">Ventilateur en marche</span>
+      </div>
+    </div>
+    <div class="carte">
+      <h2>Luminosité et flamme</h2>
+      <canvas id="g-lumiere"></canvas>
+      <div class="legende">
+        <span style="--c: var(--attention)">Luminosité (moyenne)</span>
+        <span style="--c: var(--grave)">Flamme (minimum)</span>
+        <span class="zone" style="--c: var(--grave)">Alarme active</span>
+        <span class="bande" style="--c: var(--teal)">Ventilateur en marche</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="carte">
+    <div class="entete-tableau">
+      <h2>Événements</h2>
+      <select id="filtre">
+        <option value="tous">Tous les événements</option>
+        <option value="alarmes">Alarmes et arrêts</option>
+        <option value="ventilateur">Ventilateur</option>
+        <option value="commande">Commandes du site</option>
+        <option value="ia">Diagnostics de l'IA</option>
+        <option value="systeme">Système</option>
+      </select>
+    </div>
+    <div class="defile">
+      <table>
+        <thead><tr><th>Date</th><th>Type</th><th>Événement</th></tr></thead>
+        <tbody id="evenements"><tr><td colspan="3" class="vide">Chargement…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const css = (nom) => getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
+let periode = "24h";
+let duree = { "10s": 10, "1h": 3600, "24h": 86400, "7j": 7 * 86400, "30j": 30 * 86400 };
+
+const NOMS_TYPES = { alarme: "Alarme", arret: "Arrêt", ventilateur: "Ventilateur", commande: "Commande", ia: "IA", systeme: "Système" };
+
+function echapper(t) {
+  const d = document.createElement("div");
+  d.textContent = t;
+  return d.innerHTML;
+}
+
+function fmt(v, dec = 0) {
+  return (v === null || v === undefined || Number.isNaN(v)) ? "—" : Number(v).toFixed(dec);
+}
+
+function dateCourte(t) {
+  const d = new Date(t * 1000);
+  return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) + " " +
+         d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+function etiquetteTemps(t) {
+  const d = new Date(t * 1000);
+  if (periode === "10s") return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const heure = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  if (periode === "1h" || periode === "24h") return heure;
+  return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+}
+
+// ---------- Graphique avec axe du temps et zones d'alarme ----------
+
+function tracer(canvasId, points, series, seuils, debut, fin, yMin, yMax) {
+  const cv = document.getElementById(canvasId);
+  const ratio = window.devicePixelRatio || 1;
+  const L = cv.clientWidth, H = cv.clientHeight;
+  cv.width = L * ratio; cv.height = H * ratio;
+  const ctx = cv.getContext("2d");
+  ctx.scale(ratio, ratio);
+  ctx.clearRect(0, 0, L, H);
+
+  const mg = { g: 40, d: 10, h: 8, b: 22 };
+  const lg = L - mg.g - mg.d, hg = H - mg.h - mg.b;
+
+  let min = yMin, max = yMax;
+  if (min === undefined || max === undefined) {
+    const vals = [];
+    points.forEach(p => series.forEach(s => { if (p[s.cle] !== null && p[s.cle] !== undefined) vals.push(p[s.cle]); }));
+    seuils.forEach(s => vals.push(s.valeur));
+    min = vals.length ? Math.min(...vals) : 0;
+    max = vals.length ? Math.max(...vals) : 1;
+    const marge = (max - min) * 0.1 || 1;
+    min -= marge; max += marge;
+  }
+
+  const x = t => mg.g + ((t - debut) / (fin - debut)) * lg;
+  const y = v => mg.h + hg - ((v - min) / (max - min)) * hg;
+
+  ctx.font = "11px system-ui, sans-serif";
+
+  // Zones d'alarme
+  const pasZone = points.length > 1 ? (points[1].t - points[0].t) : 10;
+  ctx.fillStyle = css("--grave");
+  ctx.globalAlpha = 0.14;
+  points.forEach(p => {
+    if (p.alarme) ctx.fillRect(x(p.t), mg.h, Math.max(2, x(p.t + pasZone) - x(p.t)), hg);
+  });
+  ctx.globalAlpha = 1;
+
+  // Bande en bas du graphique : ventilateur en marche
+  ctx.fillStyle = css("--teal");
+  points.forEach(p => {
+    if (p.ventilateur) ctx.fillRect(x(p.t), mg.h + hg - 5, Math.max(2, x(p.t + pasZone) - x(p.t)), 5);
+  });
+
+  // Grille horizontale
+  ctx.strokeStyle = css("--bord");
+  ctx.fillStyle = css("--doux");
+  ctx.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) {
+    const v = min + (k / 4) * (max - min);
+    const yy = y(v);
+    ctx.beginPath(); ctx.moveTo(mg.g, yy); ctx.lineTo(L - mg.d, yy); ctx.stroke();
+    ctx.fillText(Math.round(v), 2, yy + 4);
+  }
+
+  // Axe du temps
+  ctx.textAlign = "center";
+  const nbEtiquettes = L < 420 ? 3 : 5;
+  for (let k = 0; k < nbEtiquettes; k++) {
+    const t = debut + (k / (nbEtiquettes - 1)) * (fin - debut);
+    const xx = x(t);
+    ctx.fillText(etiquetteTemps(t), Math.min(Math.max(xx, mg.g + 20), L - mg.d - 20), H - 5);
+  }
+  ctx.textAlign = "left";
+
+  // Seuils
+  ctx.setLineDash([5, 4]);
+  seuils.forEach(s => {
+    ctx.strokeStyle = s.couleur;
+    ctx.beginPath(); ctx.moveTo(mg.g, y(s.valeur)); ctx.lineTo(L - mg.d, y(s.valeur)); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // Courbes (coupees quand il manque des donnees)
+  const trou = pasZone * 3;
+  series.forEach(s => {
+    ctx.strokeStyle = s.couleur;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let precedent = null;
+    points.forEach(p => {
+      const v = p[s.cle];
+      if (v === null || v === undefined) { precedent = null; return; }
+      if (precedent === null || p.t - precedent > trou) ctx.moveTo(x(p.t), y(v));
+      else ctx.lineTo(x(p.t), y(v));
+      precedent = p.t;
+    });
+    ctx.stroke();
+  });
+
+  if (!points.length) {
+    ctx.fillStyle = css("--doux");
+    ctx.textAlign = "center";
+    ctx.font = "14px system-ui, sans-serif";
+    ctx.fillText("Aucune mesure enregistrée sur cette période", mg.g + lg / 2, mg.h + hg / 2);
+    ctx.textAlign = "left";
+  }
+}
+
+// ---------- Chargement des mesures ----------
+
+let dernieresDonnees = null;
+
+async function chargerMesures() {
+  let d;
+  try {
+    d = await (await fetch("/api/historique/mesures?periode=" + periode)).json();
+  } catch (e) {
+    document.getElementById("info-maj").textContent = "Serveur injoignable";
+    return;
+  }
+  dernieresDonnees = d;
+
+  const s = d.stats;
+  document.getElementById("s-alarmes").textContent = d.nb_alarmes;
+  document.getElementById("s-ventil").textContent = d.nb_ventilateur ?? "—";
+
+  document.getElementById("s-temp").textContent = s.t_moy === null ? "—" : fmt(s.t_moy, 1) + " °C";
+  document.getElementById("s-temp-d").textContent = s.t_min === null ? "" :
+    "moyenne · min " + fmt(s.t_min, 1) + " · max " + fmt(s.t_max, 1);
+
+  document.getElementById("s-hum").textContent = s.h_moy === null ? "—" : fmt(s.h_moy, 1) + " %";
+  document.getElementById("s-hum-d").textContent = s.h_min === null ? "" :
+    "moyenne · min " + fmt(s.h_min, 1) + " · max " + fmt(s.h_max, 1);
+
+  document.getElementById("s-son").textContent = fmt(s.son_max);
+  document.getElementById("s-son-d").textContent = "seuil " + d.seuils.son;
+
+  document.getElementById("s-nb").textContent = s.nb;
+  document.getElementById("s-nb-d").textContent = d.en_direct
+    ? "en direct, une par seconde"
+    : (s.premiere ? "depuis le " + dateCourte(s.premiere) : "aucune donnée");
+
+  dessiner();
+
+  document.getElementById("info-maj").textContent =
+    "Mis à jour à " + new Date().toLocaleTimeString("fr-FR");
+}
+
+function dessiner() {
+  const d = dernieresDonnees;
+  if (!d) return;
+  const fin = Date.now() / 1000;
+  const debut = fin - duree[periode];
+  const pts = d.points, s = d.seuils;
+
+  tracer("g-climat", pts,
+    [{ cle: "temperature", couleur: css("--grave") }, { cle: "humidite", couleur: css("--bleu") }],
+    [{ valeur: s.temperature, couleur: css("--grave") }, { valeur: s.humidite, couleur: css("--bleu") }],
+    debut, fin);
+
+  tracer("g-son", pts,
+    [{ cle: "son", couleur: css("--violet") }],
+    [{ valeur: s.son, couleur: css("--doux") }],
+    debut, fin);
+
+  tracer("g-lumiere", pts,
+    [{ cle: "lumiere", couleur: css("--attention") }, { cle: "flamme", couleur: css("--grave") }],
+    [{ valeur: s.lumiere, couleur: css("--attention") }, { valeur: s.flamme, couleur: css("--grave") }],
+    debut, fin, 0, 4095);
+}
+
+// ---------- Chargement des evenements ----------
+
+function detailsEvenement(e) {
+  if (!e.details) return "";
+
+  if (e.type === "ia") {
+    return `<details><summary>Voir le diagnostic</summary><div class="details-texte">${echapper(e.details)}</div></details>`;
+  }
+
+  if (e.type === "alarme") {
+    try {
+      const m = JSON.parse(e.details);
+      const lignes = [
+        "Température : " + fmt(m.temperature, 1) + " °C",
+        "Humidité : " + fmt(m.humidite, 1) + " %",
+        "Son : " + fmt(m.son),
+        "Luminosité : " + fmt(m.lumiere),
+        "Flamme : " + fmt(m.flamme),
+      ].join("\n");
+      return `<details><summary>Mesures au moment de l'alarme</summary><div class="details-texte">${echapper(lignes)}</div></details>`;
+    } catch (err) { return ""; }
+  }
+  return "";
+}
+
+async function chargerEvenements() {
+  const filtre = document.getElementById("filtre").value;
+  let liste;
+  try {
+    liste = await (await fetch(`/api/historique/evenements?periode=${periode}&type=${filtre}`)).json();
+  } catch (e) { return; }
+
+  const corps = document.getElementById("evenements");
+  if (!liste.length) {
+    corps.innerHTML = '<tr><td colspan="3" class="vide">Aucun événement sur cette période.</td></tr>';
+    return;
+  }
+
+  corps.innerHTML = liste.map(e => `
+    <tr>
+      <td class="date">${dateCourte(e.t)}</td>
+      <td><span class="type ${e.type}">${NOMS_TYPES[e.type] || e.type}</span></td>
+      <td>${echapper(e.texte)}${detailsEvenement(e)}</td>
+    </tr>`).join("");
+}
+
+// ---------- Commandes de la page ----------
+
+document.querySelectorAll("#periodes button").forEach(b => {
+  b.addEventListener("click", () => {
+    periode = b.dataset.p;
+    document.querySelectorAll("#periodes button").forEach(x => x.classList.toggle("actif", x === b));
+    document.getElementById("export").href = "/api/historique/export.csv?periode=" + periode;
+    chargerMesures();
+    chargerEvenements();
+    programmerRafraichissement();
+  });
+});
+
+document.getElementById("filtre").addEventListener("change", chargerEvenements);
+window.addEventListener("resize", dessiner);
+
+function toutCharger() {
+  chargerMesures();
+  // Ne pas fermer un diagnostic ouvert pendant la lecture
+  if (!document.querySelector("#evenements details[open]")) chargerEvenements();
+}
+
+// Rafraichissement : chaque seconde en vue 10 s, toutes les 30 s sinon
+let minuterie = null;
+function programmerRafraichissement() {
+  clearInterval(minuterie);
+  minuterie = setInterval(toutCharger, periode === "10s" ? 1000 : 30000);
+}
+
+toutCharger();
+programmerRafraichissement();
+</script>
+</body>
+</html>

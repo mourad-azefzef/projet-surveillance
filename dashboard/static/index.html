@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local technique – Tableau de bord</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --fond: #f4f5f7;
+    --carte: #ffffff;
+    --texte: #1d2330;
+    --doux: #6b7280;
+    --bord: #e3e6eb;
+    --ok: #1f9d55;
+    --ok-fond: #e5f6ec;
+    --attention: #c27c0e;
+    --attention-fond: #fdf3e1;
+    --grave: #d0342c;
+    --grave-fond: #fdeaea;
+    --bleu: #2f6fd6;
+    --violet: #7b5cd6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fond: #12151b;
+      --carte: #1b1f27;
+      --texte: #e8eaee;
+      --doux: #9aa1ad;
+      --bord: #2b313c;
+      --ok-fond: #15301f;
+      --attention-fond: #33270f;
+      --grave-fond: #3a1716;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--fond);
+    color: var(--texte);
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    align-items: center; justify-content: space-between;
+    padding: 16px 24px;
+    background: var(--carte);
+    border-bottom: 1px solid var(--bord);
+  }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 12px; color: var(--doux); font-weight: 600; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 40px; }
+  .pastilles { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pastille {
+    font-size: 13px; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid var(--bord); color: var(--doux);
+  }
+  .pastille::before { content: "●"; margin-right: 6px; }
+  .pastille.ok { color: var(--ok); background: var(--ok-fond); border-color: transparent; }
+  .pastille.grave { color: var(--grave); background: var(--grave-fond); border-color: transparent; }
+
+  .alarme {
+    display: flex; flex-wrap: wrap; gap: 16px;
+    align-items: center; justify-content: space-between;
+    padding: 18px 20px; border-radius: 12px; margin-bottom: 20px;
+    background: var(--ok-fond); border: 1px solid transparent;
+  }
+  .alarme .titre { font-size: 22px; font-weight: 700; color: var(--ok); }
+  .alarme .detail { color: var(--doux); margin-top: 4px; font-size: 14px; }
+  .alarme.active { background: var(--grave-fond); animation: pulse 1.2s infinite; }
+  .alarme.active .titre { color: var(--grave); }
+  .alarme.off { background: var(--carte); border-color: var(--bord); }
+  .alarme.off .titre { color: var(--doux); }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(208, 52, 44, 0.35); }
+    50% { box-shadow: 0 0 0 8px rgba(208, 52, 44, 0); }
+  }
+  .boutons { display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    font: inherit; font-size: 14px; font-weight: 600;
+    padding: 10px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--bord); background: var(--carte); color: var(--texte);
+  }
+  button:hover { filter: brightness(0.96); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.principal { background: var(--grave); color: #fff; border-color: transparent; }
+
+  .grille {
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    margin-bottom: 20px;
+  }
+  .carte {
+    background: var(--carte); border: 1px solid var(--bord);
+    border-radius: 12px; padding: 16px;
+  }
+  .mesure .nom { font-size: 13px; color: var(--doux); }
+  .mesure .valeur { font-size: 30px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .mesure .unite { font-size: 15px; font-weight: 500; color: var(--doux); margin-left: 3px; }
+  .mesure .seuil { font-size: 12px; color: var(--doux); }
+  .etiquette {
+    display: inline-block; font-size: 12px; font-weight: 600;
+    padding: 3px 8px; border-radius: 6px; margin-top: 8px;
+    background: var(--ok-fond); color: var(--ok);
+  }
+  .etiquette.attention { background: var(--attention-fond); color: var(--attention); }
+  .etiquette.grave { background: var(--grave-fond); color: var(--grave); }
+  .etiquette.inconnu { background: var(--bord); color: var(--doux); }
+
+  .graphes {
+    display: grid; gap: 14px; margin-bottom: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  }
+  canvas { width: 100%; height: 180px; display: block; }
+  .legende { display: flex; gap: 14px; font-size: 12px; color: var(--doux); margin-top: 8px; }
+  .legende span::before {
+    content: ""; display: inline-block; width: 10px; height: 3px;
+    margin-right: 5px; vertical-align: middle; background: var(--c);
+  }
+
+  .vide { color: var(--doux); font-size: 14px; }
+  .lien-page {
+    font-size: 14px; font-weight: 600; text-decoration: none;
+    padding: 6px 12px; border-radius: 8px;
+    color: var(--texte); border: 1px solid var(--bord); background: var(--fond);
+  }
+  .lien-page:hover { filter: brightness(0.96); }
+  .entete-gauche { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .message { font-size: 13px; color: var(--doux); min-height: 18px; margin-top: 8px; }
+
+  .ia { margin-bottom: 20px; }
+  .ia .entete { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .ia .entete h2 { margin: 0; }
+  .ia .texte { white-space: pre-wrap; line-height: 1.55; margin: 12px 0 6px; font-size: 15px; }
+  .ia .info { font-size: 12px; color: var(--doux); }
+  .ia .erreur { color: var(--attention); font-size: 14px; margin-top: 10px; }
+  .chargement::after {
+    content: ""; display: inline-block; width: 12px; height: 12px; margin-left: 8px;
+    border: 2px solid var(--doux); border-top-color: transparent; border-radius: 50%;
+    vertical-align: -2px; animation: tourne 0.8s linear infinite;
+  }
+  @keyframes tourne { to { transform: rotate(360deg); } }
+
+  /* Boite de saisie du code pour arreter l'alarme */
+  .boite-code { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .boite-code[hidden] { display: none; }
+  .boite-code label { font-size: 13px; color: var(--doux); }
+  .ligne-code { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ligne-code input {
+    font: inherit; font-size: 20px; letter-spacing: 6px; text-align: center;
+    width: 150px; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--bord); background: var(--carte); color: var(--texte);
+  }
+  .erreur-code { color: var(--grave); font-size: 13px; min-height: 16px; }
+
+  /* Adaptation aux petits ecrans (telephone) */
+  @media (max-width: 600px) {
+    header { padding: 12px 16px; }
+    main { padding: 16px 12px 32px; }
+    .mesure .valeur { font-size: 26px; }
+    .alarme .titre { font-size: 19px; }
+    .boutons button { flex: 1 1 auto; }
+    .ligne-code input { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="entete-gauche">
+    <h1>Surveillance du local technique</h1>
+    <a class="lien-page" href="/historique">Historique →</a>
+  </div>
+  <div class="pastilles">
+    <span id="p-mqtt" class="pastille">MQTT</span>
+    <span id="p-esp" class="pastille">ESP32</span>
+    <span id="p-maj" class="pastille">—</span>
+  </div>
+</header>
+
+<main>
+
+  <section id="bandeau" class="alarme off">
+    <div>
+      <div id="alarme-titre" class="titre">En attente des mesures…</div>
+      <div id="alarme-detail" class="detail"></div>
+    </div>
+    <div>
+      <div class="boutons">
+        <button id="b-reset" class="principal">Arrêter l'alarme</button>
+        <button id="b-test" data-cmd="test">Tester l'alarme</button>
+        <button id="b-surv" data-cmd="off">Désactiver la surveillance</button>
+      </div>
+      <div id="boite-code" class="boite-code" hidden>
+        <label for="code-arret">Code pour arrêter l'alarme (affiché tant que l'alarme est active)</label>
+        <div class="ligne-code">
+          <input id="code-arret" type="password" inputmode="numeric" maxlength="8"
+                 autocomplete="off" placeholder="Code">
+          <button id="b-valider" class="principal">Valider</button>
+        </div>
+        <div id="code-erreur" class="erreur-code"></div>
+      </div>
+      <div id="message" class="message"></div>
+    </div>
+  </section>
+
+  <section class="grille">
+    <div class="carte mesure" id="c-temperature">
+      <div class="nom">Température</div>
+      <div class="valeur"><span>—</span><span class="unite">°C</span></div>
+      <div class="seuil"></div>
+      <span class="etiquette inconnu">—</span>
+    </div>
+    <div class="carte mesure" id="c-humidite">
+      <div class="nom">Humidité</div>
+      <div class="valeur"><span>—</span><span class="unite">%</span></div>
+      <div class="seuil"></div>
+      <span class="etiquette inconnu">—</span>
+    </div>
+    <div class="carte mesure" id="c-son">
+      <div class="nom">Niveau sonore</div>
+      <div class="valeur"><span>—</span><span class="unite"></span></div>
+      <div class="seuil"></div>
+      <span class="etiquette inconnu">—</span>
+    </div>
+    <div class="carte mesure" id="c-lumiere">
+      <div class="nom">Luminosité</div>
+      <div class="valeur"><span>—</span><span class="unite"></span></div>
+      <div class="seuil"></div>
+      <span class="etiquette inconnu">—</span>
+    </div>
+    <div class="carte mesure" id="c-flamme">
+      <div class="nom">Capteur de flamme</div>
+      <div class="valeur"><span>—</span><span class="unite"></span></div>
+      <div class="seuil"></div>
+      <span class="etiquette inconnu">—</span>
+    </div>
+    <div class="carte mesure" id="c-gaz">
+      <div class="nom">Gaz (MQ-8)</div>
+      <div class="valeur"><span>—</span><span class="unite"></span></div>
+      <div class="seuil"></div>
+      <span class="etiquette inconnu">—</span>
+    </div>
+    <div class="carte mesure" id="c-ventilateur">
+      <div class="nom">Ventilateur</div>
+      <div class="valeur"><span>—</span><span class="unite"></span></div>
+      <div class="seuil">Démarre avec gaz, flamme ou climat</div>
+      <span class="etiquette inconnu">—</span>
+    </div>
+  </section>
+
+  <section class="carte ia">
+    <div class="entete">
+      <h2>Diagnostic de l'IA (Gemma, sur le Raspberry Pi)</h2>
+      <button id="b-ia">Demander un diagnostic</button>
+    </div>
+    <div id="ia-texte" class="texte vide">Aucun diagnostic pour le moment. Un diagnostic est demandé automatiquement à chaque nouvelle alarme.</div>
+    <div id="ia-info" class="info"></div>
+    <div id="ia-erreur" class="erreur"></div>
+  </section>
+
+  <section class="graphes">
+    <div class="carte">
+      <h2>Température et humidité</h2>
+      <canvas id="g-climat"></canvas>
+      <div class="legende">
+        <span style="--c: var(--grave)">Température (°C)</span>
+        <span style="--c: var(--bleu)">Humidité (%)</span>
+      </div>
+    </div>
+    <div class="carte">
+      <h2>Niveau sonore</h2>
+      <canvas id="g-son"></canvas>
+      <div class="legende">
+        <span style="--c: var(--violet)">Son</span>
+        <span style="--c: var(--doux)">Seuil</span>
+      </div>
+    </div>
+    <div class="carte">
+      <h2>Luminosité et flamme</h2>
+      <canvas id="g-lumiere"></canvas>
+      <div class="legende">
+        <span style="--c: var(--attention)">Luminosité</span>
+        <span style="--c: var(--grave)">Flamme</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const css = (nom) => getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
+
+function fmt(v, dec = 0) {
+  return (v === null || v === undefined || Number.isNaN(v)) ? "—" : Number(v).toFixed(dec);
+}
+
+function majCarte(id, valeur, dec, seuilTexte, niveau, texteEtat) {
+  const c = document.getElementById(id);
+  c.querySelector(".valeur span").textContent = fmt(valeur, dec);
+  c.querySelector(".seuil").textContent = seuilTexte;
+  const e = c.querySelector(".etiquette");
+  e.className = "etiquette " + niveau;
+  e.textContent = texteEtat;
+}
+
+function echapper(t) {
+  const d = document.createElement("div");
+  d.textContent = t;
+  return d.innerHTML;
+}
+
+// ---------- Etat ----------
+
+let surveillance = true;
+
+async function majEtat() {
+  let d;
+  try {
+    const r = await fetch("/api/etat");
+    d = await r.json();
+  } catch (e) {
+    document.getElementById("p-mqtt").className = "pastille grave";
+    document.getElementById("p-mqtt").textContent = "Serveur injoignable";
+    return;
+  }
+
+  const pm = document.getElementById("p-mqtt");
+  pm.className = "pastille " + (d.mqtt_connecte ? "ok" : "grave");
+  pm.textContent = d.mqtt_connecte ? "MQTT connecté" : "MQTT déconnecté";
+
+  const pe = document.getElementById("p-esp");
+  pe.className = "pastille " + (d.esp32_en_ligne ? "ok" : "grave");
+  pe.textContent = d.esp32_en_ligne ? "ESP32 en ligne" : "ESP32 hors ligne";
+
+  document.getElementById("p-maj").textContent =
+    d.age_mesure === null ? "Aucune mesure" : "Mesure il y a " + Math.round(d.age_mesure) + " s";
+
+  const m = d.mesure;
+  const s = d.seuils;
+  const c = d.confirmations || {};
+  const duree = (cle) => c[cle] ? " · " + c[cle] : "";
+  const boutons = document.querySelectorAll("button[data-cmd]");
+  boutons.forEach(b => b.disabled = !d.mqtt_connecte);
+  document.getElementById("b-valider").disabled = !d.mqtt_connecte;
+
+  if (m) {
+    const t = m.temperature, h = m.humidite;
+    majCarte("c-temperature", t, 1, "Seuil : " + s.temperature + " °C" + duree("temperature"),
+      t === null ? "inconnu" : t > s.temperature ? "grave" : t < 5 ? "attention" : "",
+      t === null ? "Lecture impossible" : t > s.temperature ? "Trop élevée" : t < 5 ? "Valeur suspecte" : "Normale");
+    majCarte("c-humidite", h, 1, "Seuil : " + s.humidite + " %" + duree("humidite"),
+      h === null ? "inconnu" : h > s.humidite ? "grave" : "",
+      h === null ? "Lecture impossible" : h > s.humidite ? "Trop élevée" : "Normale");
+    majCarte("c-son", m.son, 0, "Seuil : " + s.son + duree("son"),
+      m.son > s.son ? "attention" : "", m.son > s.son ? "Bruit" : "Calme");
+    majCarte("c-lumiere", m.lumiere, 0, "Obscurité sous " + s.lumiere + duree("lumiere"),
+      m.obscurite ? "grave" : "", m.obscurite ? "Obscurité" : "Lumière présente");
+    majCarte("c-flamme", m.flamme, 0, "Flamme sous " + s.flamme + duree("flamme"),
+      m.flamme_detectee ? "grave" : "", m.flamme_detectee ? "FLAMME" : "Aucune flamme");
+
+    if (m.gaz_pret === undefined) {
+      majCarte("c-gaz", null, 0, "Non géré par le code de l'ESP32", "inconnu", "Inconnu");
+    } else if (!m.gaz_pret) {
+      majCarte("c-gaz", m.gaz, 0, "Chauffe en cours (environ 2 min)", "attention", "Préchauffage");
+    } else {
+      majCarte("c-gaz", m.gaz, 0,
+        "Référence : " + fmt(m.gaz_reference, 0) + " · alarme au-dessus de +500",
+        m.gaz_detecte ? "grave" : "", m.gaz_detecte ? "GAZ DÉTECTÉ" : "Normal");
+    }
+
+    majVentilateur(m);
+
+    surveillance = m.surveillance !== false;
+    const bs = document.getElementById("b-surv");
+    bs.dataset.cmd = surveillance ? "off" : "on";
+    bs.textContent = surveillance ? "Désactiver la surveillance" : "Activer la surveillance";
+
+    const bandeau = document.getElementById("bandeau");
+    const titre = document.getElementById("alarme-titre");
+    const detail = document.getElementById("alarme-detail");
+
+    if (!surveillance) {
+      bandeau.className = "alarme off";
+      titre.textContent = "Surveillance désactivée";
+      detail.textContent = "Les alarmes sont coupées. Les mesures continuent d'arriver.";
+    } else if (m.alarme) {
+      bandeau.className = "alarme active";
+      titre.textContent = "ALARME ACTIVE";
+      detail.textContent = "Cause : " + (d.causes_alarme.join(", ") || "inconnue") +
+        (m.ventilateur ? ". Ventilateur en marche." : "") +
+        " L'alarme reste active jusqu'à l'arrêt (bouton, clavier ou code ci-dessous).";
+    } else {
+      bandeau.className = "alarme";
+      titre.textContent = "Aucune alarme";
+      detail.textContent = "Le local est sous surveillance.";
+    }
+
+    // Boite de saisie du code : visible seulement quand l'alarme est active
+    const boite = document.getElementById("boite-code");
+    boite.hidden = !(surveillance && m.alarme);
+    if (boite.hidden) {
+      document.getElementById("code-arret").value = "";
+      document.getElementById("code-erreur").textContent = "";
+    }
+  }
+
+  majIA(d.ia, d.mesure !== null);
+}
+
+// ---------- Ventilateur ----------
+
+function majVentilateur(m) {
+  const carte = document.getElementById("c-ventilateur");
+  const valeur = carte.querySelector(".valeur span");
+  const detail = carte.querySelector(".seuil");
+  const e = carte.querySelector(".etiquette");
+
+  if (m.ventilateur === undefined) {
+    valeur.textContent = "—";
+    detail.textContent = "Non géré par le code de l'ESP32";
+    e.className = "etiquette inconnu";
+    e.textContent = "Inconnu";
+    return;
+  }
+
+  valeur.textContent = m.ventilateur ? "Marche" : "Arrêt";
+  detail.textContent = m.raison_ventilateur
+    ? "Raison : " + m.raison_ventilateur
+    : "Démarre avec gaz, flamme ou climat";
+  e.className = "etiquette " + (m.ventilateur ? "attention" : "");
+  e.textContent = m.ventilateur ? "Ventilation active"
+    : (m.raison_ventilateur === "flamme detectee" ? "Coupé (flamme)" : "À l'arrêt");
+  if (m.raison_ventilateur === "flamme detectee") e.className = "etiquette grave";
+}
+
+// ---------- IA ----------
+
+function majIA(ia, aDesMesures) {
+  if (!ia) return;
+  const bouton = document.getElementById("b-ia");
+  const texte = document.getElementById("ia-texte");
+  const info = document.getElementById("ia-info");
+  const erreur = document.getElementById("ia-erreur");
+
+  bouton.disabled = ia.en_cours || !aDesMesures;
+  bouton.textContent = ia.en_cours ? "Analyse en cours…" : "Demander un diagnostic";
+
+  if (ia.texte) {
+    texte.className = "texte";
+    texte.textContent = ia.texte;
+    info.textContent = "Diagnostic de " + ia.heure + (ia.duree !== null ? " (calculé en " + ia.duree + " s)" : "") +
+      ". L'IA peut se tromper : les alarmes restent gérées par les règles.";
+  }
+
+  if (ia.en_cours) {
+    info.className = "info chargement";
+    info.textContent = "Gemma analyse les mesures… cela peut prendre une à deux minutes sur le Raspberry Pi.";
+  } else {
+    info.className = "info";
+  }
+
+  erreur.textContent = ia.erreur || "";
+}
+
+document.getElementById("b-ia").addEventListener("click", async () => {
+  const erreur = document.getElementById("ia-erreur");
+  try {
+    const r = await fetch("/api/ia", { method: "POST" });
+    const d = await r.json();
+    erreur.textContent = d.ok ? "" : d.erreur;
+  } catch (e) {
+    erreur.textContent = "Serveur injoignable";
+  }
+  majEtat();
+});
+
+// ---------- Commandes ----------
+
+document.querySelectorAll("button[data-cmd]").forEach(b => {
+  b.addEventListener("click", async () => {
+    const msg = document.getElementById("message");
+    msg.textContent = "Envoi…";
+    try {
+      const r = await fetch("/api/commande", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commande: b.dataset.cmd })
+      });
+      const d = await r.json();
+      msg.textContent = d.ok ? "Commande envoyée à l'ESP32." : "Erreur : " + (d.erreur || "envoi impossible");
+    } catch (e) {
+      msg.textContent = "Erreur : serveur injoignable";
+    }
+    setTimeout(() => { msg.textContent = ""; }, 3000);
+    majEtat();
+  });
+});
+
+// ---------- Arret de l'alarme avec code ----------
+
+async function envoyerCode() {
+  const champ = document.getElementById("code-arret");
+  const erreur = document.getElementById("code-erreur");
+  const code = champ.value.trim();
+
+  if (!code) {
+    erreur.textContent = "Tape le code.";
+    return;
+  }
+
+  erreur.textContent = "Vérification…";
+
+  try {
+    const r = await fetch("/api/arret", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: code })
+    });
+    const d = await r.json();
+
+    if (d.ok) {
+      champ.value = "";
+      erreur.textContent = "Commande d'arrêt envoyée à l'ESP32.";
+      setTimeout(() => { erreur.textContent = ""; }, 3000);
+    } else {
+      erreur.textContent = d.erreur || "Code incorrect.";
+      champ.select();
+    }
+  } catch (e) {
+    erreur.textContent = "Erreur : serveur injoignable";
+  }
+
+  majEtat();
+}
+
+document.getElementById("b-valider").addEventListener("click", envoyerCode);
+
+document.getElementById("code-arret").addEventListener("keydown", e => {
+  if (e.key === "Enter") envoyerCode();
+});
+
+// Le bouton "Arrêter l'alarme" place le curseur dans la boite de code
+document.getElementById("b-reset").addEventListener("click", () => {
+  document.getElementById("code-arret").focus();
+});
+
+// ---------- Graphiques ----------
+
+function tracer(canvasId, points, series, seuils, yMin, yMax) {
+  const cv = document.getElementById(canvasId);
+  const ratio = window.devicePixelRatio || 1;
+  const L = cv.clientWidth, H = cv.clientHeight;
+  cv.width = L * ratio; cv.height = H * ratio;
+  const ctx = cv.getContext("2d");
+  ctx.scale(ratio, ratio);
+  ctx.clearRect(0, 0, L, H);
+
+  const mg = { g: 36, d: 8, h: 8, b: 18 };
+  const lg = L - mg.g - mg.d, hg = H - mg.h - mg.b;
+
+  // Echelle verticale automatique si non fournie
+  let min = yMin, max = yMax;
+  if (min === undefined || max === undefined) {
+    const vals = [];
+    points.forEach(p => series.forEach(s => { if (p[s.cle] !== null && p[s.cle] !== undefined) vals.push(p[s.cle]); }));
+    seuils.forEach(s => vals.push(s.valeur));
+    min = vals.length ? Math.min(...vals) : 0;
+    max = vals.length ? Math.max(...vals) : 1;
+    const marge = (max - min) * 0.1 || 1;
+    min -= marge; max += marge;
+  }
+
+  const x = i => mg.g + (points.length <= 1 ? lg : (i / (points.length - 1)) * lg);
+  const y = v => mg.h + hg - ((v - min) / (max - min)) * hg;
+
+  // Grille
+  ctx.strokeStyle = css("--bord");
+  ctx.fillStyle = css("--doux");
+  ctx.font = "11px system-ui, sans-serif";
+  ctx.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) {
+    const v = min + (k / 4) * (max - min);
+    const yy = y(v);
+    ctx.beginPath(); ctx.moveTo(mg.g, yy); ctx.lineTo(L - mg.d, yy); ctx.stroke();
+    ctx.fillText(Math.round(v), 2, yy + 4);
+  }
+  ctx.fillText("5 dernières minutes", mg.g, H - 3);
+
+  // Seuils
+  ctx.setLineDash([5, 4]);
+  seuils.forEach(s => {
+    ctx.strokeStyle = s.couleur;
+    ctx.beginPath(); ctx.moveTo(mg.g, y(s.valeur)); ctx.lineTo(L - mg.d, y(s.valeur)); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // Courbes
+  series.forEach(s => {
+    ctx.strokeStyle = s.couleur;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let debut = true;
+    points.forEach((p, i) => {
+      const v = p[s.cle];
+      if (v === null || v === undefined) { debut = true; return; }
+      if (debut) { ctx.moveTo(x(i), y(v)); debut = false; }
+      else ctx.lineTo(x(i), y(v));
+    });
+    ctx.stroke();
+  });
+}
+
+let seuilsCourants = { temperature: 35, humidite: 80, son: 1000, lumiere: 500, flamme: 1000 };
+
+async function majGraphes() {
+  let pts;
+  try {
+    pts = await (await fetch("/api/historique")).json();
+  } catch (e) { return; }
+
+  try {
+    seuilsCourants = (await (await fetch("/api/etat")).json()).seuils;
+  } catch (e) {}
+
+  const s = seuilsCourants;
+
+  tracer("g-climat", pts,
+    [{ cle: "temperature", couleur: css("--grave") }, { cle: "humidite", couleur: css("--bleu") }],
+    [{ valeur: s.temperature, couleur: css("--grave") }, { valeur: s.humidite, couleur: css("--bleu") }]);
+
+  tracer("g-son", pts,
+    [{ cle: "son", couleur: css("--violet") }],
+    [{ valeur: s.son, couleur: css("--doux") }]);
+
+  tracer("g-lumiere", pts,
+    [{ cle: "lumiere", couleur: css("--attention") }, { cle: "flamme", couleur: css("--grave") }],
+    [{ valeur: s.lumiere, couleur: css("--attention") }, { valeur: s.flamme, couleur: css("--grave") }],
+    0, 4095);
+}
+
+majEtat();
+majGraphes();
+setInterval(majEtat, 1000);
+setInterval(majGraphes, 3000);
+window.addEventListener("resize", majGraphes);
+</script>
+</body>
+</html>

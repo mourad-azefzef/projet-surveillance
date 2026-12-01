@@ -1,0 +1,4 @@
+*.db
+*.gguf
+dashboard.env
+*.env
